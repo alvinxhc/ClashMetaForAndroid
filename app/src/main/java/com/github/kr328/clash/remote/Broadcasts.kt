@@ -43,7 +43,7 @@ class Broadcasts(private val context: Application) {
                 }
                 Intents.ACTION_CLASH_STARTED -> {
                     clashRunning = true
-                    pausedSsid = StatusClient(context).pausedSsid()
+                    pausedSsid = StatusClient(this@Broadcasts.context).pausedSsid()
 
                     receivers.forEach {
                         it.onStarted()
