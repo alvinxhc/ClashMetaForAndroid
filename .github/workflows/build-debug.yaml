@@ -31,6 +31,7 @@ jobs:
         with:
           go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
           go-version: '1.26'
+          cache: false
 
       - name: Apply Patches
         run: |
@@ -38,6 +39,7 @@ jobs:
           for p in $GITHUB_WORKSPACE/.github/patch/*.patch; do patch --verbose -p 1 < "$p"; done
 
       - uses: actions/cache@v5
+        if: always()
         with:
           path: |
             ~/.cache/go-build

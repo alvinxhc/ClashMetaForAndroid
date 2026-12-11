@@ -93,15 +93,19 @@ class MainActivity : BaseActivity<MainDesign>() {
         setClashRunning(clashRunning)
         setPausedSsid(pausedSsid)
 
-        val state = withClash {
-            queryTunnelState()
-        }
-        val providers = withClash {
-            queryProviders()
-        }
+        if (pausedSsid == null) {
+            val state = withClash {
+                queryTunnelState()
+            }
+            val providers = withClash {
+                queryProviders()
+            }
 
-        setMode(state.mode)
-        setHasProviders(providers.isNotEmpty())
+            setMode(state.mode)
+            setHasProviders(providers.isNotEmpty())
+        } else {
+            setHasProviders(false)
+        }
 
         withProfile {
             setProfileName(queryActive()?.name)

@@ -174,7 +174,7 @@ class NetworkSettingsDesign(
 
             val wifiDependencies: MutableList<Preference> = mutableListOf()
 
-            val wifiSwitch = switch(
+            switch(
                 value = srvStore::wifiAutoPause,
                 title = R.string.wifi_auto_pause,
                 summary = R.string.wifi_auto_pause_summary,
@@ -200,8 +200,8 @@ class NetworkSettingsDesign(
             clickable(
                 title = R.string.wifi_add_current_ssid,
                 summary = R.string.wifi_add_current_ssid_summary,
-                configure = wifiDependencies::add,
             ) {
+                wifiDependencies.add(this)
                 clicked {
                     requests.trySend(Request.AddCurrentSsid)
                 }
@@ -211,8 +211,8 @@ class NetworkSettingsDesign(
                 bgLocationPref = clickable(
                     title = R.string.wifi_background_location,
                     summary = R.string.wifi_background_location_summary,
-                    configure = wifiDependencies::add,
                 ) {
+                    wifiDependencies.add(this)
                     clicked {
                         requests.trySend(Request.GrantBackgroundLocation)
                     }
