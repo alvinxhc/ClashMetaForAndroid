@@ -20,6 +20,10 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
     private val store = ServiceStore(service)
     private val reload = Channel<Unit>(Channel.CONFLATED)
 
+    fun forceReload() {
+        reload.trySend(Unit)
+    }
+
     override suspend fun run() {
         val broadcasts = receiveBroadcast {
             addAction(Intents.ACTION_PROFILE_CHANGED)
@@ -55,6 +59,14 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                 val active = ImportedDao().queryByUUID(current)
                     ?: throw NullPointerException("No profile selected")
 
+                StatusProvider.currentProfile = active.name
+
+                if (StatusProvider.pausedSsid != null) {
+                    service.sendProfileLoaded(current)
+                    Log.d("Profile ${active.name} deferred while paused on Wi-Fi")
+                    continue
+                }
+
                 Clash.setAgeSecretKey(active.ageSecretKey?.takeIf { it.isNotBlank() })
 
                 Clash.load(service.importedDir.resolve(active.uuid.toString())).await()
@@ -64,8 +76,6 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                     .map { it.proxy }
 
                 SelectionDao().removeSelections(active.uuid, remove)
-
-                StatusProvider.currentProfile = active.name
 
                 service.sendProfileLoaded(current)
 

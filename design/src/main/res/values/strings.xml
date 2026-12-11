@@ -373,4 +373,23 @@
     <string name="shortcut_start_long">Start Clash service</string>
     <string name="shortcut_stop_short">Stop Clash</string>
     <string name="shortcut_stop_long">Stop Clash service</string>
+
+    <string name="paused">Paused</string>
+    <string name="format_paused_on_wifi">Paused on Wi-Fi: %s</string>
+    <string name="wifi_auto_pause_category">Wi-Fi Auto Pause</string>
+    <string name="wifi_auto_pause">Auto Pause on Specified Wi-Fi</string>
+    <string name="wifi_auto_pause_summary">Pause proxy when connected to listed SSIDs, and resume automatically when leaving</string>
+    <string name="wifi_pause_ssids">Pause Wi-Fi (SSID) List</string>
+    <string name="wifi_add_current_ssid">Add Current Wi-Fi SSID</string>
+    <string name="wifi_add_current_ssid_summary">Tap to insert the currently connected Wi-Fi name</string>
+    <string name="wifi_background_location">Background Location Permission</string>
+    <string name="wifi_background_location_summary">Grant \"Allow all the time\" so SSID can be detected while in background or screen off</string>
+    <string name="wifi_background_location_granted">Granted (Allow all the time)</string>
+    <string name="wifi_background_location_denied">Background location not granted; please select \"Allow all the time\" in App Settings</string>
+    <string name="wifi_location_permission_denied">Location permission is required by Android to read Wi-Fi SSID</string>
+    <string name="wifi_location_service_disabled">System Location (GPS) must be enabled to read Wi-Fi SSID</string>
+    <string name="wifi_current_ssid_unavailable">Unable to read current Wi-Fi SSID (check Wi-Fi connection and Location permission)</string>
+    <string name="format_wifi_ssid_added">Added SSID: %s</string>
+    <string name="format_wifi_ssid_exists">SSID already in list: %s</string>
+    <string name="tips_wifi_auto_pause"><![CDATA[Android requires <strong>Location Permission</strong> (<strong>Allow all the time</strong> for background/screen-off switching) and system Location enabled to read Wi-Fi SSID.]]></string>
 </resources>

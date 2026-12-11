@@ -41,6 +41,8 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
     protected var activityStarted: Boolean = false
     protected val clashRunning: Boolean
         get() = Remote.broadcasts.clashRunning
+    protected val pausedSsid: String?
+        get() = Remote.broadcasts.pausedSsid
     protected var design: D? = null
         set(value) {
             field = value
@@ -170,6 +172,10 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
         events.trySend(Event.ProfileLoaded)
     }
 
+    override fun onPausedChanged() {
+        events.trySend(Event.ClashPausedChanged)
+    }
+
     override fun onServiceRecreated() {
         events.trySend(Event.ServiceRecreated)
     }
@@ -226,6 +232,7 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
         ActivityStop,
         ClashStop,
         ClashStart,
+        ClashPausedChanged,
         ProfileLoaded,
         ProfileChanged,
         ProfileUpdateCompleted,

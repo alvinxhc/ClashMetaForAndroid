@@ -14,6 +14,7 @@ class StatusProvider : ContentProvider() {
                 return if (serviceRunning)
                     Bundle().apply {
                         putString("name", currentProfile)
+                        putString("paused_ssid", pausedSsid)
                     }
                 else
                     null
@@ -79,5 +80,7 @@ class StatusProvider : ContentProvider() {
                 }
             }
         var currentProfile: String? = null
+        @Volatile
+        var pausedSsid: String? = null
     }
 }

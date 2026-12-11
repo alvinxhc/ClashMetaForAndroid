@@ -282,4 +282,23 @@
     <string name="shortcut_start_long">启动 Clash 服务</string>
     <string name="shortcut_stop_short">停止 Clash</string>
     <string name="shortcut_stop_long">停止 Clash 服务</string>
+
+    <string name="paused">已暂停</string>
+    <string name="format_paused_on_wifi">已在 Wi-Fi“%s”下暂停</string>
+    <string name="wifi_auto_pause_category">Wi-Fi 按需暂停</string>
+    <string name="wifi_auto_pause">连接指定 Wi-Fi 自动暂停</string>
+    <string name="wifi_auto_pause_summary">连上列表中的 Wi-Fi (SSID) 时自动暂停代理，断开后自动恢复</string>
+    <string name="wifi_pause_ssids">自动暂停的 Wi-Fi (SSID) 列表</string>
+    <string name="wifi_add_current_ssid">添加当前连接的 Wi-Fi</string>
+    <string name="wifi_add_current_ssid_summary">点击自动读取并填入当前已连接的 Wi-Fi 名称</string>
+    <string name="wifi_background_location">后台定位权限</string>
+    <string name="wifi_background_location_summary">建议授予“始终允许”，以确保后台或息屏切换 Wi-Fi 时也能识别 SSID</string>
+    <string name="wifi_background_location_granted">已授权（始终允许）</string>
+    <string name="wifi_background_location_denied">未授予后台定位权限，请在应用权限中选择“始终允许”</string>
+    <string name="wifi_location_permission_denied">Android 系统限制：读取 Wi-Fi 名称必须授予定位权限</string>
+    <string name="wifi_location_service_disabled">请开启系统“位置信息 (GPS)”开关以读取 Wi-Fi 名称</string>
+    <string name="wifi_current_ssid_unavailable">无法获取当前 Wi-Fi 名称（请确认已连接 Wi-Fi 且已开启定位与权限）</string>
+    <string name="format_wifi_ssid_added">已添加 Wi-Fi：%s</string>
+    <string name="format_wifi_ssid_exists">已在列表中：%s</string>
+    <string name="tips_wifi_auto_pause"><![CDATA[受 Android 系统限制，识别 Wi-Fi 名称 (SSID) 需要开启系统位置信息并授予<strong>定位权限</strong>（后台/息屏自动切换需在权限页设为<strong>始终允许</strong>）。]]></string>
 </resources>

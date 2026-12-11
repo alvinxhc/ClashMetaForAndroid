@@ -19,9 +19,11 @@ class Broadcasts(private val context: Application) {
         fun onProfileUpdateCompleted(uuid: UUID?)
         fun onProfileUpdateFailed(uuid: UUID?, reason: String?)
         fun onProfileLoaded()
+        fun onPausedChanged() {}
     }
 
     var clashRunning: Boolean = false
+    var pausedSsid: String? = null
 
     private var registered = false
     private val receivers = mutableListOf<Observer>()
@@ -33,6 +35,7 @@ class Broadcasts(private val context: Application) {
             when (intent?.action) {
                 Intents.ACTION_SERVICE_RECREATED -> {
                     clashRunning = false
+                    pausedSsid = null
 
                     receivers.forEach {
                         it.onServiceRecreated()
@@ -40,6 +43,7 @@ class Broadcasts(private val context: Application) {
                 }
                 Intents.ACTION_CLASH_STARTED -> {
                     clashRunning = true
+                    pausedSsid = StatusClient(context).pausedSsid()
 
                     receivers.forEach {
                         it.onStarted()
@@ -47,9 +51,17 @@ class Broadcasts(private val context: Application) {
                 }
                 Intents.ACTION_CLASH_STOPPED -> {
                     clashRunning = false
+                    pausedSsid = null
 
                     receivers.forEach {
                         it.onStopped(intent.getStringExtra(Intents.EXTRA_STOP_REASON))
+                    }
+                }
+                Intents.ACTION_CLASH_PAUSED_CHANGED -> {
+                    pausedSsid = intent.getStringExtra(Intents.EXTRA_PAUSED_SSID)
+
+                    receivers.forEach {
+                        it.onPausedChanged()
                     }
                 }
                 Intents.ACTION_PROFILE_CHANGED ->
@@ -97,9 +109,14 @@ class Broadcasts(private val context: Application) {
                 addAction(Intents.ACTION_PROFILE_UPDATE_COMPLETED)
                 addAction(Intents.ACTION_PROFILE_UPDATE_FAILED)
                 addAction(Intents.ACTION_PROFILE_LOADED)
+                addAction(Intents.ACTION_CLASH_PAUSED_CHANGED)
             })
 
-            clashRunning = StatusClient(context).currentProfile() != null
+            val statusClient = StatusClient(context)
+            val profile = statusClient.currentProfile()
+            val paused = statusClient.pausedSsid()
+            clashRunning = profile != null || paused != null
+            pausedSsid = paused
         } catch (e: Exception) {
             Log.w("Register global receiver: $e", e)
         }
@@ -113,6 +130,7 @@ class Broadcasts(private val context: Application) {
             context.unregisterReceiver(broadcastReceiver)
 
             clashRunning = false
+            pausedSsid = null
         } catch (e: Exception) {
             Log.w("Unregister global receiver: $e", e)
         }

@@ -9,12 +9,14 @@ import android.os.Build
 import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.constants.Components
 import com.github.kr328.clash.common.log.Log
+import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.service.clash.clashRuntime
 import com.github.kr328.clash.service.clash.module.*
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.cancelAndJoinBlocking
 import com.github.kr328.clash.service.util.parseCIDR
+import com.github.kr328.clash.service.util.sendClashPausedChanged
 import com.github.kr328.clash.service.util.sendClashStarted
 import com.github.kr328.clash.service.util.sendClashStopped
 import kotlinx.coroutines.*
@@ -33,6 +35,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         val tun = install(TunModule(self))
         val config = install(ConfigurationModule(self))
         val network = install(NetworkObserveModule(self))
+        val ssidObserve = install(SsidObserveModule(self))
 
         if (store.dynamicNotification)
             install(DynamicNotificationModule(self))
@@ -44,7 +47,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         install(SuspendModule(self))
 
         try {
-            tun.open()
+            var tunOpened = false
 
             while (isActive) {
                 val quit = select<Boolean> {
@@ -55,6 +58,37 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                         reason = it.message
 
                         true
+                    }
+                    ssidObserve.onEvent { state ->
+                        when (state) {
+                            is SsidObserveModule.State.Paused -> {
+                                if (tunOpened) {
+                                    TunModule.requestStop()
+                                    tunOpened = false
+                                }
+                                Clash.reset()
+                                StatusProvider.pausedSsid = state.ssid
+                                sendClashPausedChanged(state.ssid)
+                                Log.i("TunService paused on Wi-Fi: ${state.ssid}")
+                            }
+                            SsidObserveModule.State.Active -> {
+                                val wasPaused = StatusProvider.pausedSsid != null
+                                StatusProvider.pausedSsid = null
+                                if (wasPaused) {
+                                    config.forceReload()
+                                }
+                                if (!tunOpened) {
+                                    tun.open()
+                                    tunOpened = true
+                                }
+                                if (wasPaused) {
+                                    sendClashPausedChanged(null)
+                                    Log.i("TunService resumed from Wi-Fi auto-pause")
+                                }
+                            }
+                        }
+
+                        false
                     }
                     network.onEvent { n ->
                         if (Build.VERSION.SDK_INT in 22..28) @TargetApi(22) {
@@ -73,6 +107,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             reason = e.message
         } finally {
             withContext(NonCancellable) {
+                StatusProvider.pausedSsid = null
                 tun.close()
 
                 stopSelf()
@@ -103,6 +138,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     override fun onDestroy() {
         TunModule.requestStop()
 
+        StatusProvider.pausedSsid = null
         StatusProvider.serviceRunning = false
 
         sendClashStopped(reason)

@@ -31,4 +31,21 @@ class StatusClient(private val context: Context) {
             null
         }
     }
+
+    fun pausedSsid(): String? {
+        return try {
+            val result = context.contentResolver.call(
+                uri,
+                StatusProvider.METHOD_CURRENT_PROFILE,
+                null,
+                null
+            )
+
+            result?.getString("paused_ssid")
+        } catch (e: Exception) {
+            Log.w("Query paused ssid: $e", e)
+
+            null
+        }
+    }
 }

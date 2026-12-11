@@ -65,4 +65,14 @@ class ServiceStore(context: Context) {
         key = "dynamic_notification",
         defaultValue = true
     )
+
+    var wifiAutoPause by store.boolean(
+        key = "wifi_auto_pause",
+        defaultValue = false
+    )
+
+    var wifiPauseSsids by store.stringSet(
+        key = "wifi_pause_ssids",
+        defaultValue = emptySet()
+    )
 }

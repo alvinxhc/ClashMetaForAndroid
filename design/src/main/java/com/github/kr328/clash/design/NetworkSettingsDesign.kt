@@ -3,6 +3,7 @@ package com.github.kr328.clash.design
 import android.content.Context
 import android.os.Build
 import android.view.View
+import com.github.kr328.clash.common.util.normalizeSsid
 import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.preference.*
 import com.github.kr328.clash.design.store.UiStore
@@ -13,23 +14,60 @@ import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.service.util.sendWifiAutoChanged
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class NetworkSettingsDesign(
     context: Context,
     uiStore: UiStore,
-    srvStore: ServiceStore,
+    private val srvStore: ServiceStore,
     running: Boolean,
 ) : Design<NetworkSettingsDesign.Request>(context) {
     enum class Request {
-        StartAccessControlList
+        StartAccessControlList,
+        WifiAutoPauseToggled,
+        AddCurrentSsid,
+        GrantBackgroundLocation,
     }
+
+    private var pauseSsidsHolder: List<String>?
+        get() = srvStore.wifiPauseSsids.sorted()
+        set(value) {
+            srvStore.wifiPauseSsids = value
+                ?.mapNotNull { it.normalizeSsid() }
+                ?.toSet()
+                ?: emptySet()
+            context.sendWifiAutoChanged()
+        }
+
+    private lateinit var ssidListPref: EditableTextListPreference<String>
+    private var bgLocationPref: ClickablePreference? = null
 
     private val binding = DesignSettingsCommonBinding
         .inflate(context.layoutInflater, context.root, false)
 
     override val root: View
         get() = binding.root
+
+    suspend fun refreshSsidList() {
+        val sorted = withContext(Dispatchers.IO) {
+            srvStore.wifiPauseSsids.sorted()
+        }
+        withContext(Dispatchers.Main) {
+            ssidListPref.list = sorted
+        }
+    }
+
+    suspend fun updateBackgroundLocationSummary(granted: Boolean) {
+        withContext(Dispatchers.Main) {
+            bgLocationPref?.summary = context.getString(
+                if (granted) R.string.wifi_background_location_granted
+                else R.string.wifi_background_location_summary
+            )
+        }
+    }
 
     init {
         binding.surface = surface
@@ -132,6 +170,64 @@ class NetworkSettingsDesign(
                 }
             }
 
+            category(R.string.wifi_auto_pause_category)
+
+            val wifiDependencies: MutableList<Preference> = mutableListOf()
+
+            val wifiSwitch = switch(
+                value = srvStore::wifiAutoPause,
+                title = R.string.wifi_auto_pause,
+                summary = R.string.wifi_auto_pause_summary,
+            ) {
+                listener = OnChangedListener {
+                    val enabled = srvStore.wifiAutoPause
+                    wifiDependencies.forEach {
+                        it.enabled = enabled
+                    }
+                    context.sendWifiAutoChanged()
+                    requests.trySend(Request.WifiAutoPauseToggled)
+                }
+            }
+
+            ssidListPref = editableTextList(
+                value = ::pauseSsidsHolder,
+                adapter = TextAdapter.String,
+                title = R.string.wifi_pause_ssids,
+                placeholder = R.string.empty,
+                configure = wifiDependencies::add,
+            )
+
+            clickable(
+                title = R.string.wifi_add_current_ssid,
+                summary = R.string.wifi_add_current_ssid_summary,
+                configure = wifiDependencies::add,
+            ) {
+                clicked {
+                    requests.trySend(Request.AddCurrentSsid)
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                bgLocationPref = clickable(
+                    title = R.string.wifi_background_location,
+                    summary = R.string.wifi_background_location_summary,
+                    configure = wifiDependencies::add,
+                ) {
+                    clicked {
+                        requests.trySend(Request.GrantBackgroundLocation)
+                    }
+                }
+            }
+
+            tips(R.string.tips_wifi_auto_pause)
+
+            launch(Dispatchers.Main) {
+                val enabled = withContext(Dispatchers.IO) { srvStore.wifiAutoPause }
+                wifiDependencies.forEach {
+                    it.enabled = enabled
+                }
+            }
+
             if (running) {
                 vpn.enabled = false
 
@@ -147,7 +243,7 @@ class NetworkSettingsDesign(
 
         if (running) {
             launch {
-                showToast(R.string.options_unavailable, ToastDuration.Indefinite)
+                showToast(R.string.options_unavailable, ToastDuration.Short)
             }
         }
     }

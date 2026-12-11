@@ -44,6 +44,18 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
     private val notificationManager = NotificationManagerCompat.from(service)
 
     private fun update() {
+        val pausedSsid = StatusProvider.pausedSsid
+        if (pausedSsid != null) {
+            val notification = builder
+                .setContentTitle(StatusProvider.currentProfile ?: "Not Selected")
+                .setContentText(service.getString(R.string.format_paused_on_wifi, pausedSsid))
+                .setSubText(null)
+                .build()
+
+            notificationManager.notify(R.id.nf_clash_status, notification)
+            return
+        }
+
         val now = Clash.queryTrafficNow()
         val total = Clash.queryTrafficTotal()
 
@@ -80,6 +92,7 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
 
         val profileLoaded = receiveBroadcast(capacity = Channel.CONFLATED) {
             addAction(Intents.ACTION_PROFILE_LOADED)
+            addAction(Intents.ACTION_CLASH_PAUSED_CHANGED)
         }
 
         val ticker = ticker(TimeUnit.SECONDS.toMillis(1))
@@ -96,8 +109,9 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
                 }
                 profileLoaded.onReceive {
                     builder.setContentTitle(StatusProvider.currentProfile ?: "Not selected")
+                    update()
                 }
-                if (shouldUpdate) {
+                if (shouldUpdate && StatusProvider.pausedSsid == null) {
                     ticker.onReceive {
                         update()
                     }

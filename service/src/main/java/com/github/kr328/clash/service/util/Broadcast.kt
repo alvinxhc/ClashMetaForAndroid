@@ -48,6 +48,19 @@ fun Context.sendOverrideChanged() {
     sendBroadcastSelf(intent)
 }
 
+fun Context.sendWifiAutoChanged() {
+    sendBroadcastSelf(Intent(Intents.ACTION_WIFI_AUTO_CHANGED))
+}
+
+fun Context.sendClashPausedChanged(pausedSsid: String?) {
+    sendBroadcastSelf(
+        Intent(Intents.ACTION_CLASH_PAUSED_CHANGED).putExtra(
+            Intents.EXTRA_PAUSED_SSID,
+            pausedSsid
+        )
+    )
+}
+
 fun Context.sendServiceRecreated() {
     sendBroadcastSelf(Intent(Intents.ACTION_SERVICE_RECREATED))
 }

@@ -20,6 +20,7 @@ import com.github.kr328.clash.service.R
 @RequiresApi(Build.VERSION_CODES.N)
 class TileService : TileService() {
     private var currentProfile = ""
+    private var pausedSsid: String? = null
     private var clashRunning = false
 
     override fun onClick() {
@@ -45,15 +46,19 @@ class TileService : TileService() {
                 addAction(Intents.ACTION_CLASH_STOPPED)
                 addAction(Intents.ACTION_PROFILE_LOADED)
                 addAction(Intents.ACTION_SERVICE_RECREATED)
+                addAction(Intents.ACTION_CLASH_PAUSED_CHANGED)
             },
             Permissions.RECEIVE_SELF_BROADCASTS,
             null
         )
 
-        val name = StatusClient(this).currentProfile()
+        val statusClient = StatusClient(this)
+        val name = statusClient.currentProfile()
+        val paused = statusClient.pausedSsid()
 
-        clashRunning = name != null
+        clashRunning = name != null || paused != null
         currentProfile = name ?: ""
+        pausedSsid = paused
 
         updateTile()
     }
@@ -72,10 +77,12 @@ class TileService : TileService() {
         else
             Tile.STATE_INACTIVE
 
-        tile.label = if (currentProfile.isEmpty())
-            getText(R.string.launch_name)
-        else
-            currentProfile
+        val paused = pausedSsid
+        tile.label = when {
+            paused != null -> getString(R.string.format_paused_on_wifi, paused)
+            currentProfile.isEmpty() -> getText(R.string.launch_name)
+            else -> currentProfile
+        }
 
         tile.icon = Icon.createWithResource(this, R.drawable.ic_logo_service)
 
@@ -94,9 +101,13 @@ class TileService : TileService() {
                     clashRunning = false
 
                     currentProfile = ""
+                    pausedSsid = null
                 }
                 Intents.ACTION_PROFILE_LOADED -> {
                     currentProfile = StatusClient(this@TileService).currentProfile() ?: ""
+                }
+                Intents.ACTION_CLASH_PAUSED_CHANGED -> {
+                    pausedSsid = intent.getStringExtra(Intents.EXTRA_PAUSED_SSID)
                 }
             }
 

@@ -43,6 +43,12 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         }
     }
 
+    suspend fun setPausedSsid(ssid: String?) {
+        withContext(Dispatchers.Main) {
+            binding.pausedSsid = ssid
+        }
+    }
+
     suspend fun setForwarded(value: Long) {
         withContext(Dispatchers.Main) {
             binding.forwarded = value.trafficTotal()

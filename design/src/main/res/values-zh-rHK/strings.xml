@@ -263,4 +263,23 @@
     <string name="override_destination">Override Destination</string>
     <string name="import_from_qr_no_permission">相機權限受限，請前往設定開啟。</string>
     <string name="import_from_qr_exception">發生系統未知異常，操作失敗。</string>
+
+    <string name="paused">已暫停</string>
+    <string name="format_paused_on_wifi">已在 Wi-Fi「%s」下暫停</string>
+    <string name="wifi_auto_pause_category">Wi-Fi 按需暫停</string>
+    <string name="wifi_auto_pause">連接指定 Wi-Fi 自動暫停</string>
+    <string name="wifi_auto_pause_summary">連上列表中的 Wi-Fi (SSID) 時自動暫停代理，斷開後自動恢復</string>
+    <string name="wifi_pause_ssids">自動暫停的 Wi-Fi (SSID) 列表</string>
+    <string name="wifi_add_current_ssid">添加當前連接的 Wi-Fi</string>
+    <string name="wifi_add_current_ssid_summary">點擊自動讀取並填入當前已連接的 Wi-Fi 名稱</string>
+    <string name="wifi_background_location">後台定位權限</string>
+    <string name="wifi_background_location_summary">建議授予「始終允許」，確保後台或息屏切換 Wi-Fi 時也能識別 SSID</string>
+    <string name="wifi_background_location_granted">已授權（始終允許）</string>
+    <string name="wifi_background_location_denied">未授予後台定位權限，請在應用權限中選擇「始終允許」</string>
+    <string name="wifi_location_permission_denied">Android 系統限制：讀取 Wi-Fi 名稱必須授予定位權限</string>
+    <string name="wifi_location_service_disabled">請開啟系統「位置信息 (GPS)」開關以讀取 Wi-Fi 名稱</string>
+    <string name="wifi_current_ssid_unavailable">無法獲取當前 Wi-Fi 名稱（請確認已連接 Wi-Fi 且已開啟定位與權限）</string>
+    <string name="format_wifi_ssid_added">已添加 Wi-Fi：%s</string>
+    <string name="format_wifi_ssid_exists">已在列表中：%s</string>
+    <string name="tips_wifi_auto_pause"><![CDATA[受 Android 系統限制，識別 Wi-Fi 名稱 (SSID) 需要開啟系統位置信息並授予<strong>定位權限</strong>（後台/息屏自動切換需在權限頁設為<strong>始終允許</strong>）。]]></string>
 </resources>

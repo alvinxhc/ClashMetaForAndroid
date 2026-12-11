@@ -46,6 +46,7 @@ class MainActivity : BaseActivity<MainDesign>() {
                         Event.ActivityStart,
                         Event.ServiceRecreated,
                         Event.ClashStop, Event.ClashStart,
+                        Event.ClashPausedChanged,
                         Event.ProfileLoaded, Event.ProfileChanged -> design.fetch()
                         else -> Unit
                     }
@@ -79,7 +80,7 @@ class MainActivity : BaseActivity<MainDesign>() {
                             design.showAbout(queryAppVersionName())
                     }
                 }
-                if (clashRunning) {
+                if (clashRunning && pausedSsid == null) {
                     ticker.onReceive {
                         design.fetchTraffic()
                     }
@@ -90,6 +91,7 @@ class MainActivity : BaseActivity<MainDesign>() {
 
     private suspend fun MainDesign.fetch() {
         setClashRunning(clashRunning)
+        setPausedSsid(pausedSsid)
 
         val state = withClash {
             queryTunnelState()

@@ -79,7 +79,8 @@ class ExternalControlActivity : Activity(), CoroutineScope by MainScope() {
     }
 
     private fun isClashRunning(): Boolean {
-        return StatusClient(this).currentProfile() != null
+        val client = StatusClient(this)
+        return client.currentProfile() != null || client.pausedSsid() != null
     }
 
     private fun startClash() {

@@ -34,18 +34,25 @@ class StaticNotificationModule(service: Service) : Module<Unit>(service) {
         )
 
     override suspend fun run() {
-        val loaded = receiveBroadcast(capacity = Channel.CONFLATED) {
+        val updates = receiveBroadcast(capacity = Channel.CONFLATED) {
             addAction(Intents.ACTION_PROFILE_LOADED)
+            addAction(Intents.ACTION_CLASH_PAUSED_CHANGED)
         }
 
         while (true) {
-            loaded.receive()
+            updates.receive()
 
             val profileName = StatusProvider.currentProfile ?: "Not selected"
+            val pausedSsid = StatusProvider.pausedSsid
+            val statusText = if (pausedSsid != null) {
+                service.getString(R.string.format_paused_on_wifi, pausedSsid)
+            } else {
+                service.getString(R.string.running)
+            }
 
             val notification = builder
                 .setContentTitle(profileName)
-                .setContentText(service.getText(R.string.running))
+                .setContentText(statusText)
                 .build()
 
             service.startForegroundCompat(R.id.nf_clash_status, notification)
