@@ -1,0 +1,107 @@
+name: Sync Upstream & Trigger Build
+
+on:
+  schedule:
+    # Check upstream every 6 hours (UTC)
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: 'Trigger build even when already up to date'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          git remote add upstream https://github.com/MetaCubeX/ClashMetaForAndroid.git
+          git fetch upstream main
+          UPSTREAM_SHA=$(git rev-parse upstream/main)
+          if git merge-base --is-ancestor "$UPSTREAM_SHA" HEAD; then
+            echo "Already up to date with upstream ($UPSTREAM_SHA)"
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git merge --no-edit upstream/main; then
+            echo "Merged upstream main ($UPSTREAM_SHA)"
+            git log -1 --stat
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U > /tmp/conflicts.txt || true
+            git merge --abort || true
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "conflict_files<<EOF"
+              cat /tmp/conflicts.txt
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push merged commit
+        if: steps.merge.outputs.updated == 'true'
+        run: git push origin HEAD:main
+
+      - name: Close resolved sync-conflict issue
+        if: steps.merge.outputs.updated == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ISSUE=$(gh issue list --repo "${{ github.repository }}" --state open --label "sync-conflict" --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$ISSUE" ]; then
+            gh issue close "$ISSUE" --repo "${{ github.repository }}" --comment "上游已自动同步并触发构建。"
+          fi
+
+      - name: Report merge conflict via issue
+        if: steps.merge.outputs.conflict == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CONFLICT_FILES: ${{ steps.merge.outputs.conflict_files }}
+        run: |
+          {
+            echo "自动同步 MetaCubeX/ClashMetaForAndroid 时发生合并冲突，本次未推送，也未触发构建。"
+            echo ""
+            echo "冲突文件："
+            if [ -n "$CONFLICT_FILES" ]; then
+              echo "$CONFLICT_FILES" | sed 's/^/- `/; s/$/`/'
+            else
+              echo "- (未知)"
+            fi
+            echo ""
+            echo "运行日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > /tmp/issue-body.md
+          ISSUE=$(gh issue list --repo "${{ github.repository }}" --state open --label "sync-conflict" --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --repo "${{ github.repository }}" --body-file /tmp/issue-body.md
+          else
+            gh label create "sync-conflict" --repo "${{ github.repository }}" --color "d93f0b" --description "Upstream sync conflict" 2>/dev/null || true
+            gh issue create --repo "${{ github.repository }}" --title "上游同步冲突：需要手动合并" --label "sync-conflict" --body-file /tmp/issue-body.md
+          fi
+          exit 1
+
+      - name: Trigger Build Debug
+        if: steps.merge.outputs.conflict != 'true' && (steps.merge.outputs.updated == 'true' || inputs.force_build == true)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run build-debug.yaml --repo "${{ github.repository }}" --ref main

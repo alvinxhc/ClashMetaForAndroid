@@ -10,6 +10,9 @@ on:
 jobs:
   BuildDebug:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -111,3 +114,34 @@ jobs:
           name: CMFA Debug Signed APK (x86)
           path: |
             app/build/outputs/apk/alpha/release/*-x86-*.apk
+
+      - name: Prepare rolling release assets
+        if: ${{ success() }}
+        run: |
+          mkdir -p release-assets
+          cp app/build/outputs/apk/alpha/release/*-universal-*.apk release-assets/cmfa-latest-universal.apk
+          cp app/build/outputs/apk/alpha/release/*-arm64-v8a-*.apk release-assets/cmfa-latest-arm64-v8a.apk
+          cp app/build/outputs/apk/alpha/release/*-armeabi-v7a-*.apk release-assets/cmfa-latest-armeabi-v7a.apk
+          cp app/build/outputs/apk/alpha/release/*-x86_64-*.apk release-assets/cmfa-latest-x86_64.apk
+          cp app/build/outputs/apk/alpha/release/*-x86-*.apk release-assets/cmfa-latest-x86.apk
+          ls -lh release-assets
+
+      - name: Publish rolling release
+        if: ${{ success() }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: auto-build
+          name: Auto Build (latest upstream + SSID auto pause)
+          body: |
+            自动构建：已同步最新上游并包含 Wi-Fi SSID 自动暂停功能。
+            Commit: `${{ github.sha }}`
+            构建时间：${{ github.event.head_commit.timestamp }}
+          files: |
+            release-assets/cmfa-latest-universal.apk
+            release-assets/cmfa-latest-arm64-v8a.apk
+            release-assets/cmfa-latest-armeabi-v7a.apk
+            release-assets/cmfa-latest-x86_64.apk
+            release-assets/cmfa-latest-x86.apk
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
