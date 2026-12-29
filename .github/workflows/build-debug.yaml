@@ -139,27 +139,17 @@ jobs:
           cp app/build/outputs/apk/alpha/release/*-x86-*.apk "release-assets/cmfa-${VERSION}-ssid-x86.apk"
           ls -lh release-assets
 
-      - name: Clean old release assets
-        if: ${{ success() }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view auto-build --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null \
-            | while IFS= read -r asset; do
-                [ -n "$asset" ] && gh release delete-asset auto-build "$asset" --repo "${{ github.repository }}" --yes
-              done || true
-
-      - name: Publish rolling release
+      - name: Publish incremental release
         if: ${{ success() }}
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: auto-build
-          name: Auto Build (latest upstream + SSID auto pause)
+          tag_name: auto-build-v${{ env.APP_VERSION }}-b${{ github.run_number }}
+          name: Clash Meta SSID v${{ env.APP_VERSION }} (build #${{ github.run_number }})
           body: |
             自动构建：已同步最新上游并包含 Wi-Fi SSID 自动暂停功能。
             版本：v${{ env.APP_VERSION }}
+            构建号：#${{ github.run_number }}
             Commit: `${{ github.sha }}`
           files: release-assets/*.apk
           prerelease: true
           make_latest: false
-          overwrite_files: true

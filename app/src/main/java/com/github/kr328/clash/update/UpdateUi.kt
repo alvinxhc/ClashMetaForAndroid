@@ -70,6 +70,11 @@ object UpdateUi {
 
     private suspend fun checkAndPrompt(activity: Activity, manual: Boolean) {
         val current = UpdateChecker.currentVersion(activity)
+        val installedAt = try {
+            activity.packageManager.getPackageInfo(activity.packageName, 0).lastUpdateTime
+        } catch (e: Exception) {
+            0L
+        }
         val result = withContext(Dispatchers.IO) {
             runCatching { UpdateChecker.fetchLatest(activity) }
         }
@@ -86,7 +91,7 @@ object UpdateUi {
             }
             return
         }
-        if (info == null || !UpdateChecker.isNewer(info.version, current)) {
+        if (info == null || !UpdateChecker.shouldUpdate(info.version, current, info.publishedAt, installedAt)) {
             if (manual) {
                 toast(activity, activity.getString(DesignR.string.update_up_to_date, current))
             }

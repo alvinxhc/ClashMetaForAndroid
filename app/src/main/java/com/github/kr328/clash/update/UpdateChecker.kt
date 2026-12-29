@@ -2,11 +2,15 @@ package com.github.kr328.clash.update
 
 import android.content.Context
 import android.os.Build
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 data class UpdateInfo(
     val version: String,
@@ -14,11 +18,12 @@ data class UpdateInfo(
     val downloadUrl: String,
     val size: Long,
     val body: String,
+    val publishedAt: Long,
 )
 
 object UpdateChecker {
-    private const val RELEASE_API_URL =
-        "https://api.github.com/repos/alvinxhc/ClashMetaForAndroid/releases/tags/auto-build"
+    private const val RELEASES_API_URL =
+        "https://api.github.com/repos/alvinxhc/ClashMetaForAndroid/releases?per_page=30"
     private const val USER_AGENT = "CMFA-SSID-Updater"
 
     fun currentVersion(context: Context): String {
@@ -32,22 +37,45 @@ object UpdateChecker {
     fun isNewer(remote: String, current: String): Boolean {
         val r = parseVersion(remote) ?: return false
         val c = parseVersion(current) ?: return false
-        val max = maxOf(r.size, c.size)
+        return compareVersions(r, c) > 0
+    }
+
+    fun shouldUpdate(
+        remoteVersion: String,
+        currentVersion: String,
+        remotePublishedAt: Long,
+        installedAt: Long
+    ): Boolean {
+        val r = parseVersion(remoteVersion) ?: return false
+        val c = parseVersion(currentVersion) ?: return false
+        val cmp = compareVersions(r, c)
+        if (cmp != 0) return cmp > 0
+        // Same version: allow fork rebuilds published after this app was installed.
+        return remotePublishedAt > 0 && installedAt > 0 && remotePublishedAt > installedAt + 60_000L
+    }
+
+    private fun compareVersions(a: List<Int>, b: List<Int>): Int {
+        val max = maxOf(a.size, b.size)
         for (i in 0 until max) {
-            val rv = r.getOrElse(i) { 0 }
-            val cv = c.getOrElse(i) { 0 }
-            if (rv != cv) return rv > cv
+            val av = a.getOrElse(i) { 0 }
+            val bv = b.getOrElse(i) { 0 }
+            if (av != bv) return av.compareTo(bv)
         }
-        return false
+        return 0
     }
 
     private fun parseVersion(value: String): List<Int>? {
-        val found = Regex("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?").find(value) ?: return null
-        return listOfNotNull(
-            found.groupValues.getOrNull(1)?.toIntOrNull(),
-            found.groupValues.getOrNull(2)?.toIntOrNull(),
-            found.groupValues.getOrNull(3)?.toIntOrNull()
-        )
+        val found = Regex("\\d+(?:\\.\\d+)*").find(value) ?: return null
+        return found.value.split('.').mapNotNull { it.toIntOrNull() }
+    }
+
+    private fun parseTime(value: String): Long {
+        if (value.isBlank()) return 0L
+        return runCatching {
+            val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+            format.timeZone = TimeZone.getTimeZone("UTC")
+            format.parse(value)?.time ?: 0L
+        }.getOrDefault(0L)
     }
 
     private fun preferredAbis(): List<String> {
@@ -64,7 +92,7 @@ object UpdateChecker {
 
     fun fetchLatest(@Suppress("UNUSED_PARAMETER") context: Context): UpdateInfo {
         val conn = openConnection(
-            RELEASE_API_URL,
+            RELEASES_API_URL,
             mapOf(
                 "Accept" to "application/vnd.github+json",
                 "User-Agent" to USER_AGENT
@@ -72,57 +100,69 @@ object UpdateChecker {
         )
         try {
             val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val json = JSONObject(text)
-            val body = json.optString("body", "")
-            val assets = json.optJSONArray("assets") ?: throw IOException("Release has no assets")
+            val releases = JSONArray(text)
+            var lastError: String? = null
 
-            var selected: JSONObject? = null
-            for (abi in preferredAbis()) {
-                for (i in 0 until assets.length()) {
-                    val asset = assets.optJSONObject(i) ?: continue
-                    val name = asset.optString("name")
-                    if (name.endsWith("-ssid-$abi.apk")) {
-                        selected = asset
-                        break
+            for (r in 0 until releases.length()) {
+                val release = releases.optJSONObject(r) ?: continue
+                val tag = release.optString("tag_name")
+                if (!tag.startsWith("auto-build")) continue
+
+                val assets = release.optJSONArray("assets") ?: continue
+                var selected: JSONObject? = null
+                for (abi in preferredAbis()) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.optJSONObject(i) ?: continue
+                        val name = asset.optString("name")
+                        if (name.endsWith("-ssid-$abi.apk")) {
+                            selected = asset
+                            break
+                        }
+                    }
+                    if (selected != null) break
+                }
+                if (selected == null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.optJSONObject(i) ?: continue
+                        val name = asset.optString("name")
+                        if (name.contains("-ssid-") && name.endsWith(".apk")) {
+                            selected = asset
+                            break
+                        }
                     }
                 }
-                if (selected != null) break
-            }
-
-            if (selected == null) {
-                for (i in 0 until assets.length()) {
-                    val asset = assets.optJSONObject(i) ?: continue
-                    val name = asset.optString("name")
-                    if (name.contains("-ssid-") && name.endsWith(".apk")) {
-                        selected = asset
-                        break
-                    }
+                if (selected == null) {
+                    lastError = "No APK asset in release $tag"
+                    continue
                 }
+
+                val name = selected.optString("name")
+                val body = release.optString("body", "")
+                val version = Regex("^cmfa-(\\d+(?:\\.\\d+)*)-ssid-")
+                    .find(name)?.groupValues?.get(1)
+                    ?: Regex("版本[：:]\\s*v?([0-9.]+)")
+                        .find(body)?.groupValues?.get(1)
+                if (version == null) {
+                    lastError = "Cannot determine version from $name"
+                    continue
+                }
+
+                val url = selected.optString("browser_download_url")
+                if (url.isBlank()) {
+                    lastError = "Missing download url"
+                    continue
+                }
+
+                return UpdateInfo(
+                    version = version,
+                    assetName = name,
+                    downloadUrl = url,
+                    size = selected.optLong("size", -1L),
+                    body = body,
+                    publishedAt = parseTime(release.optString("created_at"))
+                )
             }
-
-            if (selected == null) {
-                throw IOException("No matching APK asset in release")
-            }
-
-            val name = selected.optString("name")
-            val version = Regex("^cmfa-(\\d+(?:\\.\\d+)*)-ssid-")
-                .find(name)?.groupValues?.get(1)
-                ?: Regex("版本[：:]\\s*v?([0-9.]+)")
-                    .find(body)?.groupValues?.get(1)
-                ?: throw IOException("Cannot determine version from $name")
-
-            val url = selected.optString("browser_download_url")
-            if (url.isBlank()) {
-                throw IOException("Missing download url")
-            }
-
-            return UpdateInfo(
-                version = version,
-                assetName = name,
-                downloadUrl = url,
-                size = selected.optLong("size", -1L),
-                body = body
-            )
+            throw IOException(lastError ?: "No matching SSID release found")
         } finally {
             conn.disconnect()
         }
