@@ -392,4 +392,22 @@
     <string name="format_wifi_ssid_added">Added SSID: %s</string>
     <string name="format_wifi_ssid_exists">SSID already in list: %s</string>
     <string name="tips_wifi_auto_pause"><![CDATA[Android requires <strong>Location Permission</strong> (<strong>Allow all the time</strong> for background/screen-off switching) and system Location enabled to read Wi-Fi SSID.]]></string>
+    <string name="update_category">Update</string>
+    <string name="check_update">Check for Updates</string>
+    <string name="check_update_summary">Check GitHub release and download/install in app</string>
+    <string name="update_found_title">New version v%s available</string>
+    <string name="format_update_found">Current: v%1$s\nLatest: v%2$s</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_up_to_date">Already up to date (v%s)</string>
+    <string name="update_check_failed">Failed to check for updates: %s</string>
+    <string name="update_downloading_title">Downloading v%s</string>
+    <string name="update_downloading_starting">Connecting...</string>
+    <string name="update_downloading_progress">%1$d%% (%2$s / %3$s)</string>
+    <string name="update_download_failed">Download failed: %s</string>
+    <string name="update_install_title">Allow installing apps</string>
+    <string name="update_install_message">Please allow this app to install unknown apps, then return to continue installation.</string>
+    <string name="update_go_settings">Go to settings</string>
+    <string name="update_install_failed">Unable to launch installer: %s</string>
+    <string name="update_apk_missing">Downloaded APK not found</string>
 </resources>

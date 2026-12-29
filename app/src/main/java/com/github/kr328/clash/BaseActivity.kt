@@ -22,6 +22,7 @@ import com.github.kr328.clash.design.util.resolveThemedColor
 import com.github.kr328.clash.design.util.showExceptionToast
 import com.github.kr328.clash.remote.Broadcasts
 import com.github.kr328.clash.remote.Remote
+import com.github.kr328.clash.update.UpdateUi
 import com.github.kr328.clash.util.ActivityResultLifecycle
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.*
@@ -107,6 +108,11 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
         activityStarted = true
         Remote.broadcasts.addObserver(this)
         events.trySend(Event.ActivityStart)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        UpdateUi.resumePendingInstall(this)
     }
 
     override fun onStop() {
