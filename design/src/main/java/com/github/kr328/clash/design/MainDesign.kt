@@ -23,6 +23,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         OpenSettings,
         OpenHelp,
         OpenAbout,
+        CheckUpdate,
     }
 
     private val binding = DesignMainBinding
@@ -80,6 +81,10 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
 
             AlertDialog.Builder(context)
                 .setView(binding.root)
+                .setPositiveButton(R.string.check_update) { _, _ ->
+                    request(Request.CheckUpdate)
+                }
+                .setNegativeButton(R.string.close, null)
                 .show()
         }
     }

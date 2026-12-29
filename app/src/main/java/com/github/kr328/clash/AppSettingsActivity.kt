@@ -7,8 +7,10 @@ import com.github.kr328.clash.design.AppSettingsDesign
 import com.github.kr328.clash.design.model.Behavior
 import com.github.kr328.clash.design.store.UiStore.Companion.mainActivityAlias
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.update.UpdateUi
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 
 class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
@@ -34,8 +36,13 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                     }
                 }
                 design.requests.onReceive {
-                    ApplicationObserver.createdActivities.forEach {
-                        it.recreate()
+                    when (it) {
+                        AppSettingsDesign.Request.ReCreateAllActivities ->
+                            ApplicationObserver.createdActivities.forEach { it.recreate() }
+                        AppSettingsDesign.Request.CheckUpdate -> {
+                            launch { UpdateUi.checkNow(this@AppSettingsActivity) }
+                            Unit
+                        }
                     }
                 }
             }

@@ -153,3 +153,23 @@ jobs:
           files: release-assets/*.apk
           prerelease: true
           make_latest: false
+
+      - name: Delete older releases of same version
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="auto-build-v${APP_VERSION}-b${GITHUB_RUN_NUMBER}"
+          PREFIX="auto-build-v${APP_VERSION}-b"
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
+            --jq ".[] | .tagName | select(startswith(\"${PREFIX}\"))" \
+            | sed "s|^${PREFIX}||" \
+            | grep -E '^[0-9]+$' \
+            | sort -rn \
+            | tail -n +2 \
+            | while read -r num; do
+                OLD="${PREFIX}${num}"
+                if [ -n "$OLD" ] && [ "$OLD" != "$TAG" ]; then
+                  gh release delete "$OLD" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+                fi
+              done

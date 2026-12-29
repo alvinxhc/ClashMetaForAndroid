@@ -22,7 +22,8 @@ class AppSettingsDesign(
     onHideIconChange: (hide: Boolean) -> Unit,
 ) : Design<AppSettingsDesign.Request>(context) {
     enum class Request {
-        ReCreateAllActivities
+        ReCreateAllActivities,
+        CheckUpdate,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -97,6 +98,17 @@ class AppSettingsDesign(
                 summary = R.string.show_traffic_summary
             ) {
                 enabled = !running
+            }
+
+            category(R.string.update_category)
+
+            clickable(
+                title = R.string.check_update,
+                summary = R.string.check_update_summary,
+            ) {
+                clicked {
+                    requests.trySend(Request.CheckUpdate)
+                }
             }
         }
 

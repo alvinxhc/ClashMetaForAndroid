@@ -282,4 +282,22 @@
     <string name="format_wifi_ssid_added">已添加 Wi-Fi：%s</string>
     <string name="format_wifi_ssid_exists">已在列表中：%s</string>
     <string name="tips_wifi_auto_pause"><![CDATA[受 Android 系統限制，識別 Wi-Fi 名稱 (SSID) 需要開啟系統位置信息並授予<strong>定位權限</strong>（後台/息屏自動切換需在權限頁設為<strong>始終允許</strong>）。]]></string>
+    <string name="update_category">更新</string>
+    <string name="check_update">檢查更新</string>
+    <string name="check_update_summary">檢查 GitHub 最新版本並在應用內下載安裝</string>
+    <string name="update_found_title">發現新版本 v%s</string>
+    <string name="format_update_found">當前版本：v%1$s\n最新版本：v%2$s</string>
+    <string name="update_download_install">下載並安裝</string>
+    <string name="update_later">稍後</string>
+    <string name="update_up_to_date">當前已是最新版本 (v%s)</string>
+    <string name="update_check_failed">檢查更新失敗：%s</string>
+    <string name="update_downloading_title">正在下載 v%s</string>
+    <string name="update_downloading_starting">正在連接...</string>
+    <string name="update_downloading_progress">%1$d%% (%2$s / %3$s)</string>
+    <string name="update_download_failed">下載失敗：%s</string>
+    <string name="update_install_title">允許安裝應用</string>
+    <string name="update_install_message">請允許本應用安裝未知來源應用，返回後將繼續自動安裝。</string>
+    <string name="update_go_settings">前往設定</string>
+    <string name="update_install_failed">無法啟動安裝程序：%s</string>
+    <string name="update_apk_missing">找不到已下載的安裝包</string>
 </resources>
