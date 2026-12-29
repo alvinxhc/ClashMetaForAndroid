@@ -144,7 +144,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: auto-build-v${{ env.APP_VERSION }}-b${{ github.run_number }}
-          name: Clash Meta SSID v${{ env.APP_VERSION }} (build #${{ github.run_number }})
+          name: "Clash Meta SSID v${{ env.APP_VERSION }} (build #${{ github.run_number }})"
           body: |
             自动构建：已同步最新上游并包含 Wi-Fi SSID 自动暂停功能。
             版本：v${{ env.APP_VERSION }}
